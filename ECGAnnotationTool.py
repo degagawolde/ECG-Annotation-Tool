@@ -507,9 +507,9 @@ class StartPage(tk.Frame):
 
             if(os.path.splitext(file)[-1]=='.dat'):
                 record = wfdb.rdrecord(file[0:-4])
-                (signal, ann_samp, ann_sym, fs, ylabel, record_name, sig_units) = ep.get_wfdb_plot_items(record=record, annotation=None, plot_sym=False)
+                (signal, fs, ylabel, record_name, sig_units) = ep.get_wfdb_plot_items(record=record, plot_sym=False)
             
-                ep.plot_items(signal=signal, ann_samp=ann_samp, ann_sym=ann_sym, fs=fs, time_units='seconds', ylabel=ylabel, title='', 
+                ep.plot_items(signal=signal, fs=fs, time_units='seconds', ylabel=ylabel, title='', 
                             sig_units=sig_units, ecg_grids='all', return_fig=False,fig=self.fig,axes=self.axes)
 
             if(os.path.splitext(file)[-1]=='.csv'):

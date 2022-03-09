@@ -4,13 +4,10 @@ import numpy as np
 import os
 import pdb
 
-from wfdb.io.record import Record, rdrecord
-from wfdb.io._header import float_types
+from wfdb.io.record import rdrecord
 from wfdb.io._signal import downround, upround
-from wfdb.io.annotation import Annotation
 
-
-def get_plot_dims(signal, ann_samp):
+def get_plot_dims(signal):
 	if signal is not None:
 		if signal.ndim == 1:
 			sig_len = len(signal)
@@ -21,11 +18,8 @@ def get_plot_dims(signal, ann_samp):
 	else:
 		sig_len = 0
 		n_sig = 0
-	if ann_samp is not None:
-		n_annot = len(ann_samp)
-	else:
-		n_annot = 0		
-	return sig_len, n_sig, n_annot, max(n_sig,n_annot)
+		
+	return sig_len, n_sig, n_sig
 
 def create_figure(n_subplots,figsize):
     fig = Figure(figsize=figsize,dpi=60)
@@ -58,44 +52,7 @@ def plot_signal(signal,sig_len,n_sig,fs,time_units,sig_style,axes):
     else:
         for ch in range(n_sig):
             axes[ch].plot(t,signal[:,ch],sig_style[ch],zorder=3)
-            
-def plot_annotation(ann_samp, n_annot, ann_sym, signal, n_sig, fs, time_units, ann_style, axes):
-    # Extend annotation style if necessary
-    if len(ann_style) == 1:
-        ann_style = n_annot * ann_style
-
-    # Figure out downsample factor for time indices
-    if time_units == 'samples':
-        downsample_factor = 1
-    else:
-        downsample_factor = {'seconds':float(fs), 'minutes':float(fs)*60, 'hours':float(fs)*3600}[time_units]
-                             
-    # Plot the annotations
-    for ch in range(n_annot):
-        if ann_samp[ch] is not None and len(ann_samp[ch]):
-            # Figure out the y values to plot on a channel basis
-
-            # 1 dimensional signals
-            try:
-                if n_sig > ch:
-                    if signal.ndim == 1:
-                        y = signal[ann_samp[ch]]
-                    else:
-                        y = signal[ann_samp[ch], ch]
-                else:
-                    y = np.zeros(len(ann_samp[ch]))
-            except IndexError:
-                raise Exception('IndexError: try setting shift_samps=True in '
-                                'the "rdann" function?')
-
-            axes[ch].plot(ann_samp[ch] / downsample_factor, y, ann_style[ch])
-
-            # Plot the annotation symbols if any
-            if ann_sym is not None and ann_sym[ch] is not None:
-                for i, s in enumerate(ann_sym[ch]):
-                    axes[ch].annotate(s, (ann_samp[ch][i] / downsample_factor,
-                                          y[i]))
-
+ 
 def plot_ecg_grids(ecg_grids,fs,units,time_units,axes):
     if ecg_grids == 'all':
         ecg_grids = range(0,len(axes))
@@ -194,13 +151,13 @@ def label_figure(axes, n_subplots, time_units, sig_name, sig_units, xlabel, ylab
     for ch in range(n_subplots):
         axes[ch].set_ylabel(ylabel[ch])
         
-def plot_wfdb(record=None, annotation=None, plot_sym=False, time_units='samples', title=None, sig_style=[''], ann_style=['r*'], ecg_grids=[], figsize=None, return_fig=False):
+def plot_wfdb(record=None, plot_sym=False, time_units='samples', title=None, sig_style=[''], ann_style=['r*'], ecg_grids=[], figsize=None, return_fig=False):
     
-    (signal, ann_samp, ann_sym, fs, ylabel, record_name, sig_units) = get_wfdb_plot_items(record=record, annotation=annotation, plot_sym=plot_sym)
+    (signal, fs, ylabel, record_name, sig_units) = get_wfdb_plot_items(record=record, annotation=annotation, plot_sym=plot_sym)
 
-    return plot_items(signal=signal, ann_samp=ann_samp, ann_sym=ann_sym, fs=fs, time_units=time_units, ylabel=ylabel, title=(title or record_name), sig_style=sig_style, sig_units=sig_units, ann_style=ann_style, ecg_grids=ecg_grids, figsize=figsize, return_fig=return_fig)
+    return plot_items(signal=signal, fs=fs, time_units=time_units, ylabel=ylabel, title=(title or record_name), sig_style=sig_style, sig_units=sig_units, ann_style=ann_style, ecg_grids=ecg_grids, figsize=figsize, return_fig=return_fig)
 
-def get_wfdb_plot_items(record, annotation, plot_sym):
+def get_wfdb_plot_items(record, plot_sym):
         # Get record attributes
     if record:
         if record.p_signal is not None:
@@ -218,79 +175,10 @@ def get_wfdb_plot_items(record, annotation, plot_sym):
     else:
         signal = fs = ylabel = record_name = sig_units = None
 
-    # Get annotation attributes
-    if annotation:
-        # Get channels
-        ann_chans = set(annotation.chan)
-        n_ann_chans = max(ann_chans) + 1
-
-        # Indices for each channel
-        chan_inds = n_ann_chans * [np.empty(0, dtype='int')]
-
-        for chan in ann_chans:
-            chan_inds[chan] = np.where(annotation.chan == chan)[0]
-
-        ann_samp = [annotation.sample[ci] for ci in chan_inds]
-
-        if plot_sym:
-            ann_sym = n_ann_chans * [None]
-            for ch in ann_chans:
-                ann_sym[ch] = [annotation.symbol[ci] for ci in chan_inds[ch]]
-        else:
-            ann_sym = None
-
-        # Try to get fs from annotation if not already in record
-        if fs is None:
-            fs = annotation.fs
-
-        record_name = record_name or annotation.record_name
-    else:
-        ann_samp = None
-        ann_sym = None
-
     # Cleaning: remove empty channels and set labels and styles.
 
-    # Wrangle together the signal and annotation channels if necessary
-    if record and annotation:
-        # There may be instances in which the annotation `chan`
-        # attribute has non-overlapping channels with the signal.
-        # In this case, omit empty middle channels. This function should
-        # already process labels and arrangements before passing into
-        # `plot_items`
-        sig_chans = set(range(signal.shape[1]))
-        all_chans = sorted(sig_chans.union(ann_chans))
+    return signal, fs, ylabel, record_name, sig_units
 
-        # Need to update ylabels and annotation values
-        if sig_chans != all_chans:
-            compact_ann_samp = []
-            if plot_sym:
-                compact_ann_sym = []
-            else:
-                compact_ann_sym = None
-            ylabel = []
-            for ch in all_chans: # ie. 0, 1, 9
-                if ch in ann_chans:
-                    compact_ann_samp.append(ann_samp[ch])
-                    if plot_sym:
-                        compact_ann_sym.append(ann_sym[ch])
-                if ch in sig_chans:
-                    ylabel.append(''.join([sig_name[ch], sig_units[ch]]))
-                else:
-                    ylabel.append('ch_%d/NU' % ch)
-            ann_samp = compact_ann_samp
-            ann_sym = compact_ann_sym
-        # Signals encompass annotations
-        else:
-            ylabel = ['/'.join(pair) for pair in zip(sig_name, sig_units)]
-
-    # Remove any empty middle channels from annotations
-    elif annotation:
-        ann_samp = [a for a in ann_samp if a.size]
-        if ann_sym is not None:
-            ann_sym = [a for a in ann_sym if a]
-        ylabel = ['ch_%d/NU' % ch for ch in ann_chans]
-
-    return signal, ann_samp, ann_sym, fs, ylabel, record_name, sig_units
 def plot_all_records(directory=''):
 
     directory = directory or os.getcwd()
@@ -309,21 +197,19 @@ def plot_all_records(directory=''):
         input('Press enter to continue...')
 
 
-def plot_items(signal=None, ann_samp=None, ann_sym=None, fs=None,
+def plot_items(signal=None, fs=None,
                time_units='samples', sig_name=None, sig_units=None,
                xlabel=None, ylabel=None, title=None, sig_style=[''],
-               ann_style=['r*'], ecg_grids=[], figsize=None,
-               return_fig=False, return_fig_axes=True,fig=None,axes=None):
+               ecg_grids=[],return_fig=False, 
+               return_fig_axes=True,fig=None,axes=None):
 
     #Figure out number of subplots required
-    sig_len,n_sig,n_annot,n_subplots = get_plot_dims(signal,ann_samp)
+    sig_len,n_sig,n_subplots = get_plot_dims(signal)
     #create figure
 #    fig,axes = create_figure(n_subplots,figsize)
     
     if signal is not None:
         plot_signal(signal,sig_len,n_sig,fs,time_units,sig_style,axes)
-    if ann_samp is not None:
-        plot_annotation(ann_samp,n_annot,ann_sym,signal,n_sig,fs,time_units,ann_style,axes)
     if ecg_grids:
         plot_ecg_grids(ecg_grids, fs, sig_units, time_units,axes)
     
