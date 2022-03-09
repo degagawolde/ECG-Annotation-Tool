@@ -1,4 +1,3 @@
-import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 import numpy as np
 import os
@@ -227,4 +226,4 @@ def plot_items(signal=None, fs=None,
         return fig
     if return_fig_axes:
         return fig,axes
-    plt.show()
+    
