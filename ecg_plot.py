@@ -65,13 +65,13 @@ def plot_ecg_grids(ecg_grids,fs,units,time_units,axes):
         min_y, max_y = np.min(minor_ticks_y),np.max(minor_ticks_y)
         
         for tick in minor_ticks_x:
-            axes[ch].plot([tick, tick], [min_y,  max_y], c='#bababa', marker='|', zorder=2)
+            axes[ch].plot([tick, tick], [min_y,  max_y], c='#bababa', marker='|', zorder=1)
         for tick in major_ticks_x:
-            axes[ch].plot([tick, tick], [min_y, max_y], c='white', marker='|', zorder=2)
+            axes[ch].plot([tick, tick], [min_y, max_y], c='black', marker='|', zorder=1)
         for tick in minor_ticks_y:
-            axes[ch].plot([min_x, max_x], [tick, tick], c='#bababa', marker='_', zorder=2)
+            axes[ch].plot([min_x, max_x], [tick, tick], c='#bababa', marker='_', zorder=1)
         for tick in major_ticks_y:
-            axes[ch].plot([min_x, max_x], [tick, tick], c='white', marker='_', zorder=2)
+            axes[ch].plot([min_x, max_x], [tick, tick], c='black', marker='_', zorder=1)
 
         # Plotting the lines changes the graph. Set the limits back
         axes[ch].set_xlim(auto_xlims)
@@ -95,13 +95,13 @@ def calc_ecg_grids(minsig, maxsig, sig_units, fs, maxt, time_units):
     # Get the grid interval of the y axis
     if sig_units.lower()=='uv':
         majory = 500
-        minory = 125
+        minory = 100
     elif sig_units.lower()=='mv':
         majory = 0.5
-        minory = 0.125
+        minory = 0.1
     elif sig_units.lower()=='v':
         majory = 0.0005
-        minory = 0.000125
+        minory = 0.0001
     else:
         raise ValueError('Signal units must be uV, mV, or V to plot ECG grids.')
 

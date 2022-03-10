@@ -17,7 +17,6 @@ from matplotlib.widgets import RectangleSelector
 from matplotlib.patches import Rectangle
 import matplotlib.image as mpimg
 
-import matplotlib.animation as animation
 from matplotlib.backend_bases import MouseButton
 from matplotlib import style
 
@@ -25,15 +24,13 @@ import ecg_plot as ep
 import plot_ecg_from_csv as ep_csv
 from pathlib import Path
 
-import json
 import os
 import wfdb
 
 import numpy as np
 import pandas as pd
 
-from tkinter import Scrollbar, filedialog
-from tkinter import messagebox
+from tkinter import filedialog
 import tkinter as tk
 from tkinter import ttk
 
@@ -182,7 +179,9 @@ class TextPage(tk.Frame):
         features = [
             'P Wave', 'PR Interval', 'QRS Interval',
             'R Wave', 'ST Interval', 'ST Segment',
-            'T Wave', 'QT Interval', 'PQRST']
+            'T Wave', 'QT Interval', 'PQRST',
+            'Q Wave','Rhythm', 'Axis', 'Rate',
+            'U Wave']
         self.variable = tk.StringVar(self)
         self.variable.set(features[0]) # default value
 
@@ -226,10 +225,10 @@ class TextPage(tk.Frame):
         'Atrial Flutter',
         'Ventricular Premature Complex',
         'Previous Myocardial Infraction',
-        'Acute Myocardial Infraction/ ST Segment Elevation',
+        'Acute Myocardial Infraction',
         'Left Ventricular High Voltage',
-        'Post-Ischemic T-wave Changes/ST Segment Depression',
-        'Hyperkalemia Pattern/ Tall Peaked T-wave',
+        'Post-Ischemic',
+        'Hyperkalemia Pattern',
         'T-wave Abnormalities',
         'Left Ventricular Hypertrophy',
         'First-degree Antrioventricular Block',
@@ -237,6 +236,7 @@ class TextPage(tk.Frame):
         'Left Bundle Branch Block',
         'Right Bundle Branch Block',
         'Wolf-parkinson-white syndrome',
+        'Sinus rhythm',
         'Other Diagnosis']
 
         self.diag_variable = tk.StringVar(self)
@@ -477,7 +477,7 @@ class StartPage(tk.Frame):
         width= tk.Tk.winfo_screenwidth(self)
         height= tk.Tk.winfo_screenheight(self)
                
-        self.fig,self.axes = ep.create_figure(12,figsize=(200,200))
+        self.fig,self.axes = ep.create_figure(12,figsize=(int(width*.05),int(height*0.09)))
         self.fig.subplots_adjust(hspace=0.015, wspace=0,left=0.05,right=1,bottom=0.02,top=0.98)
 
         global g_fig,g_canvas
@@ -489,7 +489,7 @@ class StartPage(tk.Frame):
         self.toolbar = NavigationToolbar2Tk(self.canvas,self)
         self.toolbar.update()
  
-        self.canvas.get_tk_widget().pack()
+        self.canvas.get_tk_widget().pack(fill=tk.BOTH,expand=True)
         self.canvas._tkcanvas.pack()
 
     def load_file(self):
@@ -503,7 +503,7 @@ class StartPage(tk.Frame):
 
             self.fig.clear()
             self.axes = ep.create_axes(12,self.fig)
-            self.fig.subplots_adjust(hspace=0.015, wspace=0,left=0.05,right=1,bottom=0.02,top=0.98)
+            self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.05,right=1,bottom=0.02,top=0.98)
 
             if(os.path.splitext(file)[-1]=='.dat'):
                 record = wfdb.rdrecord(file[0:-4])
