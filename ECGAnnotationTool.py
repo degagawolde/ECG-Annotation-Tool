@@ -128,6 +128,9 @@ class ECGAnnotation(tk.Tk):
         width= tk.Tk.winfo_screenwidth(self)
         height= tk.Tk.winfo_screenheight(self)
 
+        # #set icon
+        photo = tk.PhotoImage(file='logo.png')
+        tk.Tk.wm_iconphoto(self,True,photo)
         #setting tkinter window size
         tk.Tk.wm_geometry(self,"%dx%d" % (width, height))
         # print(width,height)
@@ -177,11 +180,11 @@ class TextPage(tk.Frame):
         label1.grid(column=0,row=1,padx=10,sticky=tk.NW)
          
         features = [
-            'P Wave', 'PR Interval', 'QRS Interval',
-            'R Wave', 'ST Interval', 'ST Segment',
-            'T Wave', 'QT Interval', 'PQRST',
-            'Q Wave','Rhythm', 'Axis', 'Rate',
-            'U Wave']
+            'P Wave', 'Q Wave', 'R Wave', 'S Wave', 'T Wave',
+            'PR Interval', 'QRS Interval', 'ST Interval', 'QT Interval',
+            'ST Segment', 'PQRST',
+            'Rhythm', 'Axis', 'Rate'
+            ]
         self.variable = tk.StringVar(self)
         self.variable.set(features[0]) # default value
 
@@ -281,7 +284,7 @@ class TextPage(tk.Frame):
         
     def search(self):
         query = self.search_entry.get()
-        popup = tk.Tk()
+        popup = tk.Toplevel()
 
         size =  '1000x400'
         
@@ -418,6 +421,10 @@ class TextPage(tk.Frame):
             self.label_text.set(str(txt))
             self.text3.delete('1.0','end')
             self.vertical_annotation.clear()
+
+            for var in self.vars:
+                var.set(0)
+
             mouse_enable = True
 
     def clear_up_things(self):
@@ -471,20 +478,34 @@ class StartPage(tk.Frame):
     def __init__(self,parent,controller):
         tk.Frame.__init__(self,parent)
         
-        button1 = ttk.Button(self,text='Load File',command=self.load_file)
-        button1.pack(side='top',pady=5)
+        frame1 = tk.Frame(self)  # ,bg='#12ADB3')
+        frame1.pack(side=tk.TOP, fill=tk.X)
+
+        button1 = tk.Button(frame1, text='Open ECG Signal',
+                            command=self.load_file)
+        button1.pack(side=tk.RIGHT, padx=10)
+        button1.configure(bg='#12ADB3')
+
+        # label1 = ttk.Label(frame1,text='Open ECG Signal')
+        # label1.pack(side=tk.RIGHT)
+
+        label2 = ttk.Label(
+            frame1, text='Ethiopian Artificial Intelligence Institute')
+        label2.pack(side=tk.LEFT, padx=40)
 
         width= tk.Tk.winfo_screenwidth(self)
         height= tk.Tk.winfo_screenheight(self)
                
         self.fig,self.axes = ep.create_figure(12,figsize=(int(width*.05),int(height*0.09)))
-        self.fig.subplots_adjust(hspace=0.015, wspace=0,left=0.05,right=1,bottom=0.02,top=0.98)
+        self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.025,right=1,bottom=0.02,top=0.996)
 
         global g_fig,g_canvas
         g_fig = self.fig
 
         self.canvas = FigureCanvasTkAgg(self.fig,self)
         g_canvas = self.canvas
+
+        NavigationToolbar2Tk.toolitems = [t for t in NavigationToolbar2Tk.toolitems if t[0] not in ('Save','Subplots')]
 
         self.toolbar = NavigationToolbar2Tk(self.canvas,self)
         self.toolbar.update()
@@ -503,7 +524,7 @@ class StartPage(tk.Frame):
 
             self.fig.clear()
             self.axes = ep.create_axes(12,self.fig)
-            self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.05,right=1,bottom=0.02,top=0.98)
+            self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.025,right=1,bottom=0.015,top=0.996)
 
             if(os.path.splitext(file)[-1]=='.dat'):
                 record = wfdb.rdrecord(file[0:-4])
