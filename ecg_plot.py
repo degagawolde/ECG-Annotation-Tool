@@ -210,7 +210,7 @@ def plot_items(signal=None, fs=None,
     if signal is not None:
         plot_signal(signal,sig_len,n_sig,fs,time_units,sig_style,axes)
     if ecg_grids:
-        plot_ecg_grids(ecg_grids, fs, sig_units, time_units,axes)
+        plot_ecg_grids( fs, sig_units, time_units,axes)
     
     #Add title and axes labels
     #first, make sure that xlabel and ylabel inputs are valid

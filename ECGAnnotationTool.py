@@ -1,11 +1,12 @@
-#!/usr/bin/env python
 from ast import Delete
 from asyncore import read
 from cProfile import label
+from cgitb import text
 import csv
 from distutils import command
+from email.mime import image
 from tkinter.font import NORMAL
-from turtle import right, width
+from turtle import bgcolor, right, width
 from typing_extensions import IntVar
 from unittest.mock import patch
 import matplotlib
@@ -17,6 +18,7 @@ from matplotlib.widgets import RectangleSelector
 from matplotlib.patches import Rectangle
 import matplotlib.image as mpimg
 
+import matplotlib.animation as animation
 from matplotlib.backend_bases import MouseButton
 from matplotlib import style
 
@@ -24,15 +26,18 @@ import ecg_plot as ep
 import plot_ecg_from_csv as ep_csv
 from pathlib import Path
 
+import json
 import os
 import wfdb
 
 import numpy as np
 import pandas as pd
 
-from tkinter import filedialog
+from tkinter import TOP, PhotoImage, Variable, filedialog
 import tkinter as tk
 from tkinter import ttk
+
+from PIL import ImageTk, Image
 
 LARGE_FONT =('Verdana',12)
 NORM_FONT = ('Verdana',8)
@@ -124,13 +129,15 @@ class ECGAnnotation(tk.Tk):
 
         tk.Tk.__init__(self, *args, **kwargs)
         tk.Tk.wm_title(self,'ECG Annotation Platform')
+
+        #change the icon
+        photo = tk.PhotoImage(file='logo.png')
+        tk.Tk.wm_iconphoto(self,False,photo)
+
         #getting screen width and height of display
         width= tk.Tk.winfo_screenwidth(self)
         height= tk.Tk.winfo_screenheight(self)
 
-        # #set icon
-        photo = tk.PhotoImage(file='logo.png')
-        tk.Tk.wm_iconphoto(self,True,photo)
         #setting tkinter window size
         tk.Tk.wm_geometry(self,"%dx%d" % (width, height))
         # print(width,height)
@@ -180,11 +187,10 @@ class TextPage(tk.Frame):
         label1.grid(column=0,row=1,padx=10,sticky=tk.NW)
          
         features = [
-            'P Wave', 'Q Wave', 'R Wave', 'S Wave', 'T Wave',
-            'PR Interval', 'QRS Interval', 'ST Interval', 'QT Interval',
-            'ST Segment', 'PQRST',
-            'Rhythm', 'Axis', 'Rate'
-            ]
+           'P Wave','Q Wave',  'R Wave','S Wave','T Wave','PR Interval', 
+            'QRS Interval','ST Interval', 'ST Segment',
+            'QT Interval', 'PQRST','Axis','Rate','Rhythm']
+            
         self.variable = tk.StringVar(self)
         self.variable.set(features[0]) # default value
 
@@ -217,30 +223,35 @@ class TextPage(tk.Frame):
         label4.grid(column=0,row=7,columnspan=2,padx=10,sticky=tk.NW)
         
         diagnosis = [
-        'Right Ventricular Hypertrophy',
-        'Right Atrial Enlargement',
-        'Septal Hypertrophy',
-        'Sinus Tachycardia',
-        'Sinus Bradycardia',
-        'Supra Ventricular Tachycardia',
-        'Premature Atrial Beats',
-        'Atrial Fibrillation',
-        'Atrial Flutter',
-        'Ventricular Premature Complex',
-        'Previous Myocardial Infraction',
-        'Acute Myocardial Infraction',
-        'Left Ventricular High Voltage',
-        'Post-Ischemic',
-        'Hyperkalemia Pattern',
-        'T-wave Abnormalities',
-        'Left Ventricular Hypertrophy',
-        'First-degree Antrioventricular Block',
-        'Second-degree Antrioventricular Block',
-        'Left Bundle Branch Block',
-        'Right Bundle Branch Block',
-        'Wolf-parkinson-white syndrome',
-        'Sinus rhythm',
-        'Other Diagnosis']
+            'Anterior Myocardial Infarction',
+            'Atrial Fibrillation',
+            'Atrial Flutter',
+            'First Degree AV Block',
+            'Inferior Myocardial Infarction',
+            'Lateral Myocardial Infarction',
+            'Left Bundle Branch Block',
+            'Left Ventricular High Voltage',
+            'Left Ventricular Hypertrophy',
+            'Normal Diagnosis',
+            'Posterior Myocardial Infarction',
+            'Premature Atrial Beats',
+            'Premature Ventricular Complex',
+            'Previous Myocardial Infraction',
+            'Right Atrial Enlargement',
+            'Right Bundle Branch Block',
+            'Right Ventricular Hypertrophy',
+            'Second-degree Antrioventricular Block',
+            'Septal Hypertrophy',
+            'Sinus Bradycardia',
+            'Sinus Rhythm',
+            'Sinus Tachycardia',
+            'ST Segment Depression',
+            'ST Segment Elevation',
+            'Supra Ventricular Tachycardia',
+            'T-wave Abnormalities',
+            'Wolf-parkinson-white syndrome',
+            'Other Myocardial Infarction',
+            'Other Diagnosis']
 
         self.diag_variable = tk.StringVar(self)
         self.diag_variable.set(diagnosis[0]) # default value
@@ -284,7 +295,7 @@ class TextPage(tk.Frame):
         
     def search(self):
         query = self.search_entry.get()
-        popup = tk.Toplevel()
+        popup = tk.Toplevel(self)
 
         size =  '1000x400'
         
@@ -424,7 +435,6 @@ class TextPage(tk.Frame):
 
             for var in self.vars:
                 var.set(0)
-
             mouse_enable = True
 
     def clear_up_things(self):
@@ -477,27 +487,30 @@ class TextPage(tk.Frame):
 class StartPage(tk.Frame):
     def __init__(self,parent,controller):
         tk.Frame.__init__(self,parent)
-        
-        frame1 = tk.Frame(self)  # ,bg='#12ADB3')
-        frame1.pack(side=tk.TOP, fill=tk.X)
+        frame1 = tk.Frame(self)#,bg='#12ADB3')
+        frame1.pack(side=tk.TOP,fill=tk.X)
 
-        button1 = tk.Button(frame1, text='Open ECG Signal',
-                            command=self.load_file)
-        button1.pack(side=tk.RIGHT, padx=10)
+        button1 = tk.Button(frame1,text='Open ECG Signal',command=self.load_file)
+        button1.pack(side=tk.RIGHT,padx=10)
         button1.configure(bg='#12ADB3')
 
         # label1 = ttk.Label(frame1,text='Open ECG Signal')
         # label1.pack(side=tk.RIGHT)
-
-        label2 = ttk.Label(
-            frame1, text='Ethiopian Artificial Intelligence Institute')
+        
+        label2 = ttk.Label(frame1,text='Ethiopian Artificial Intelligence Institute')
         label2.pack(side=tk.LEFT, padx=40)
+
+        self.label_text = tk.StringVar()
+        self.label_text.set('')
+
+        label3 = ttk.Label(frame1,textvariable=self.label_text,text='')
+        label3.pack(side=tk.LEFT, padx=5)
 
         width= tk.Tk.winfo_screenwidth(self)
         height= tk.Tk.winfo_screenheight(self)
                
-        self.fig,self.axes = ep.create_figure(12,figsize=(int(width*.05),int(height*0.09)))
-        self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.025,right=1,bottom=0.02,top=0.996)
+        self.fig,self.axes = ep.create_figure(12,figsize=(int(width*0.015),int(height*0.10)))
+        self.fig.subplots_adjust(hspace=0.015, wspace=0,left=0.025,right=1,bottom=0.02,top=0.995)
 
         global g_fig,g_canvas
         g_fig = self.fig
@@ -505,13 +518,20 @@ class StartPage(tk.Frame):
         self.canvas = FigureCanvasTkAgg(self.fig,self)
         g_canvas = self.canvas
 
-        NavigationToolbar2Tk.toolitems = [t for t in NavigationToolbar2Tk.toolitems if t[0] not in ('Save','Subplots')]
+        # NavigationToolbar2Tk.toolitems = [t for t in NavigationToolbar2Tk.toolitems if t[0] not in ('Save','Subplots')]
 
         self.toolbar = NavigationToolbar2Tk(self.canvas,self)
         self.toolbar.update()
+
+        # b = ttk.Button(self.toolbar,text='next',command=self.next_figure)
+        # b.pack(side=tk.LEFT)
  
         self.canvas.get_tk_widget().pack(fill=tk.BOTH,expand=True)
         self.canvas._tkcanvas.pack()
+
+    def next_figure(event):
+        print('none')
+
 
     def load_file(self):
         file = filedialog.askopenfilename(filetypes=(("dat or csv files",["*.dat","*.csv"]),("All files","*.*")))
@@ -522,9 +542,18 @@ class StartPage(tk.Frame):
             global filename,final_annotation,mouse_enable
             filename = Path(file).stem
 
+            path = os.getcwd()
+            file_dir = os.path.join(path,'RequiredFile/select_ecg.csv')
+            df = pd.read_csv(file_dir)
+
+            for f in range(df.shape[0]):
+                if df.iloc[f]['filename_lr'][-8:] == filename: 
+                    self.label_text.set(str(filename)+':'+str(df.iloc[f]['diagnostic']))
+                    break
+
             self.fig.clear()
             self.axes = ep.create_axes(12,self.fig)
-            self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.025,right=1,bottom=0.015,top=0.996)
+            self.fig.subplots_adjust(hspace=0.01, wspace=0,left=0.025,right=1,bottom=0.02,top=0.995)
 
             if(os.path.splitext(file)[-1]=='.dat'):
                 record = wfdb.rdrecord(file[0:-4])
@@ -538,11 +567,12 @@ class StartPage(tk.Frame):
                 record = record.to_numpy()
 
                 (signal, fs, ylabel, record_name, sig_units) = ep_csv.get_wfdb_plot_items(
-                record=record,fs=500,   record_name= 'ecg',
+                record=record,fs=400,   record_name= 'ecg',
                 sig_name=['I','II','III','AVR','AVL','AVF','V1','V2','V3','V4','V5','V6'],
-                units=['uv','uv','uv','uv','uv','uv','uv','uv','uv','uv','uv','uv'])
+                    units=['mv', 'mv', 'mv', 'mv', 'mv', 'mv','mv', 'mv', 'mv', 'mv', 'mv', 'mv'])
+                    # units=['uv', 'uv', 'uv', 'uv', 'uv', 'uv', 'uv', 'uv', 'uv', 'uv', 'uv', 'uv'])
 
-                self.fig,self.axes = ep_csv.plot_items(signal=signal, fs=500, 
+                self.fig,self.axes = ep_csv.plot_items(signal=signal, fs=400, 
                         time_units='seconds', ylabel=ylabel, title='', 
                         sig_units=sig_units, ecg_grids='all',return_fig_axes=True,fig=self.fig,axes=self.axes)
 
@@ -560,10 +590,6 @@ class StartPage(tk.Frame):
                 
             self.canvas.draw()
             annotation.clear()
-# from PIL import Image, ImageTk
-# ico = Image.open('logo.png')
-# photo = tk.PhotoImage('logo.png')
 
 app = ECGAnnotation()
-# app.wm_iconphoto(False,photo)
 app.mainloop()
