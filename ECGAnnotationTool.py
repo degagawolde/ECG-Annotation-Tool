@@ -123,38 +123,6 @@ class DrawBox:
         self.canvas.draw()
         mouse_enable = True
 
-class ECGAnnotation(tk.Tk):
-
-    def __init__(self, *args, **kwargs):
-
-        tk.Tk.__init__(self, *args, **kwargs)
-        tk.Tk.wm_title(self,'ECG Annotation Platform')
-
-        #change the icon
-        photo = tk.PhotoImage(file='logo.png')
-        tk.Tk.wm_iconphoto(self,False,photo)
-
-        #getting screen width and height of display
-        width= tk.Tk.winfo_screenwidth(self)
-        height= tk.Tk.winfo_screenheight(self)
-
-        #setting tkinter window size
-        tk.Tk.wm_geometry(self,"%dx%d" % (width, height))
-        # print(width,height)
-        
-        container = tk.Frame(self)
-        container.pack()
-
-        frame1 = StartPage(self,container)
-        frame1.pack(side=tk.LEFT,fill=tk.BOTH,expand=True)
-
-        frame2 = TextPage(self,container)
-        frame2.pack(side=tk.RIGHT,expand=False)
-        
-    def show_frame(self,cont):
-        frame = self.frames[cont]
-        frame.tkraise()
-
 class TextPage(tk.Frame):
     def __init__(self,parent,controller):
         tk.Frame.__init__(self,parent)
@@ -591,5 +559,37 @@ class StartPage(tk.Frame):
             self.canvas.draw()
             annotation.clear()
 
+class ECGAnnotation(tk.Tk):
+
+    def __init__(self, *args, **kwargs):
+
+        tk.Tk.__init__(self, *args, **kwargs)
+        tk.Tk.wm_title(self,'ECG Annotation Platform')
+
+        #change the icon
+        photo = tk.PhotoImage(file='logo.png')
+        tk.Tk.wm_iconphoto(self,False,photo)
+
+        #getting screen width and height of display
+        width= tk.Tk.winfo_screenwidth(self)
+        height= tk.Tk.winfo_screenheight(self)
+
+        #setting tkinter window size
+        tk.Tk.wm_geometry(self,"%dx%d" % (width, height))
+        
+        container = tk.Frame(self)
+        container.pack()
+
+        frame1 = StartPage(self,container)
+        frame1.pack(side=tk.LEFT,fill=tk.BOTH,expand=True)
+
+        frame2 = TextPage(self,container)
+        frame2.pack(side=tk.RIGHT,expand=False)
+        
+    def show_frame(self,cont):
+        frame = self.frames[cont]
+        frame.tkraise()
+
 app = ECGAnnotation()
+app.resizable(True,True)
 app.mainloop()
