@@ -477,7 +477,7 @@ class StartPage(tk.Frame):
         width= tk.Tk.winfo_screenwidth(self)
         height= tk.Tk.winfo_screenheight(self)
                
-        self.fig,self.axes = ep.create_figure(12,figsize=(int(width*0.015),int(height*0.10)))
+        self.fig,self.axes = ep.create_figure(12,figsize=(int(width*0.005),int(height*0.10)))
         self.fig.subplots_adjust(hspace=0.015, wspace=0,left=0.025,right=1,bottom=0.02,top=0.995)
 
         global g_fig,g_canvas
