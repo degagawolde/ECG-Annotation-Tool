@@ -47,6 +47,7 @@ annotation = {}
 final_annotation = []
 ecg_statement = {}
 interval = {}
+current_lead=""
 annotation_objects = []
 mouse_enable = True
 egecolor = ['blue','cyan','green','purple']
@@ -67,7 +68,7 @@ class DrawBox:
         self.mouseclick = self.canvas.mpl_connect('button_press_event', self.toggle_selector)
 
     def line_select_callback(self, eclick, erelease):
-        global mouse_enable, egecolor,color_count
+        global mouse_enable, egecolor,color_count,current_lead
     
         if mouse_enable == True:
             'eclick and erelease are the press and release events'
@@ -80,10 +81,11 @@ class DrawBox:
 
             interval['x'] = [x1,x2]
             interval['y'] = [y1,y2]
+            current_lead = '{}-{}'.format(self.ax.yaxis.get_label().get_text()[0:-3],self.count)
+            annotation[current_lead] = (x1,x2)
 
-            annotation['{}'.format(self.ax.yaxis.get_label().get_text()[0:-3])] = (x1,x2)
             self.count +=1
-            mouse_enable=False
+           # mouse_enable=False
         else:
             pass
 
@@ -131,7 +133,7 @@ class TextPage(tk.Frame):
         frame.grid(row=0,columnspan=2,sticky=tk.NW,padx=10)
         
         self.vars = []
-        self.vertical_annotation = []
+        self.vertical_annotation = {}
         self.leads = ['I','II','III','AVR','AVL','AVF','V1','V2','V3','V4','V5','V6']
         for lead in self.leads:
             var = tk.IntVar()
@@ -144,7 +146,10 @@ class TextPage(tk.Frame):
                 ttk.Checkbutton(frame, text=lead,variable=var).grid(column=2,row=self.leads.index(lead)-6,sticky=tk.NSEW)
             if(self.leads.index(lead)>=9) and (self.leads.index(lead)<12):
                 ttk.Checkbutton(frame, text=lead,variable=var).grid(column=3,row=self.leads.index(lead)-9,sticky=tk.NSEW)
-            
+               
+        self.all_var =tk.IntVar()
+        ttk.Checkbutton(frame, text='All',variable=self.all_var).grid(column=4,row=0,sticky=tk.NSEW)
+
         ann_button = ttk.Button(frame,text='Done',command = self.draw_on_selected_lead)
         ann_button.grid(row=4,column=0,columnspan=2,sticky=tk.NW,pady=5,padx=5)
 
@@ -188,10 +193,8 @@ class TextPage(tk.Frame):
         label4 = ttk.Label(self,text='Diagnosis',font=LARGE_FONT)
         label4.grid(column=0,row=7,columnspan=2,padx=10,sticky=tk.NW)
 
-        
         dgf = open("diagnosis.txt", "r+")
         diagnosis = dgf.read().split('\n')
-
         
         self.diag_variable = tk.StringVar(self)
         self.diag_variable.set(diagnosis[0]) # default value
@@ -328,6 +331,7 @@ class TextPage(tk.Frame):
             self.text4.grid(_grid_info)
         else:
             self.text4.grid_remove()
+
     def clear_vertical_annotation(self):
         global mouse_enable
         for var in self.vars:
@@ -336,13 +340,23 @@ class TextPage(tk.Frame):
                 if self.vertical_annotation.count(self.leads[self.vars.index(var)]) > 0:
                     self.vertical_annotation.remove(self.leads[self.vars.index(var)])
         mouse_enable = True    
+
     def draw_on_selected_lead(self):
-        self.vertical_annotation.clear()
-        for var in self.vars:
-            if var.get() == 1:
+        global current_lead
+        # self.vertical_annotation.clear()
+        v_leads=[]
+        if self.all_var.get()==1:
+            for var in self.vars:
                 annotation_objects[self.vars.index(var)].vertical_annotation(interval)
-                self.vertical_annotation.append(self.leads[self.vars.index(var)])
-        
+                v_leads.append(self.leads[self.vars.index(var)])
+        else:
+            for var in self.vars:
+                if var.get() == 1:
+                    annotation_objects[self.vars.index(var)].vertical_annotation(interval)
+                    v_leads.append(self.leads[self.vars.index(var)])
+                    
+        self.vertical_annotation[current_lead] = v_leads
+
     def clear_label(self):
         global final_annotation, ecg_statement
         if bool(ecg_statement):
@@ -360,18 +374,27 @@ class TextPage(tk.Frame):
         global mouse_enable,final_annotation,ecg_statement
         if bool(annotation) and self.text3.get("1.0","end-1c") != '':
             ecg_statement['{}'.format(self.variable.get())] = self.text3.get("1.0","end-1c")
-
+           
             txt = ''
             for key in ecg_statement:
                 txt+=('{}:{}\n'.format(key,ecg_statement[key]))
            
-            lead = list(annotation.keys())[-1]
-            ann = annotation[lead]
-
-            final_annotation.append([filename,lead," ".join(map(str,self.vertical_annotation)),ann[0],ann[1],self.variable.get(),self.text3.get("1.0","end-1c")])
+            leads = list(annotation.keys())
+            for lead in leads:
+                ann = annotation[lead]
+                v_ann=""
+                if lead in self.vertical_annotation:
+                    v_ann = " ".join(map(str,self.vertical_annotation[lead]))
+                
+                final_annotation.append([filename, lead, v_ann,
+                                    ann[0],ann[1],self.variable.get(),self.text3.get("1.0","end-1c")])
+                del annotation[lead]
+                
+            for fa in final_annotation:
+                print(fa)
             self.label_text.set(str(txt))
             self.text3.delete('1.0','end')
-            self.vertical_annotation.clear()
+            # self.vertical_annotation.clear()
 
             for var in self.vars:
                 var.set(0)
