@@ -1,0 +1,14 @@
+P Wave
+Q Wave
+R Wave
+S Wave
+T Wave
+PR Interval
+QRS Interval
+ST Interval
+ST Segment
+QT Interval
+PQRST
+Axis
+Rate
+Rhythm

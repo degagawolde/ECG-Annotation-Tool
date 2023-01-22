@@ -1,0 +1,29 @@
+Anterior Myocardial Infarction
+Atrial Fibrillation
+Atrial Flutter
+First Degree AV Block
+Inferior Myocardial Infarction
+Lateral Myocardial Infarction
+Left Bundle Branch Block
+Left Ventricular High Voltage
+Left Ventricular Hypertrophy
+Normal Diagnosis
+Posterior Myocardial Infarction
+Premature Atrial Beats
+Premature Ventricular Complex
+Previous Myocardial Infraction
+Right Atrial Enlargement
+Right Bundle Branch Block
+Right Ventricular Hypertrophy
+Second-degree Antrioventricular Block
+Septal Hypertrophy
+Sinus Bradycardia
+Sinus Rhythm
+Sinus Tachycardia
+ST Segment Depression
+ST Segment Elevation
+Supra Ventricular Tachycardia
+T-wave Abnormalities
+Wolf-parkinson-white syndrome
+Other Myocardial Infarction
+Other Diagnosis

@@ -153,12 +153,10 @@ class TextPage(tk.Frame):
 
         label1 = ttk.Label(self,text='Feature',font=LARGE_FONT)
         label1.grid(column=0,row=1,padx=10,sticky=tk.NW)
-         
-        features = [
-           'P Wave','Q Wave',  'R Wave','S Wave','T Wave','PR Interval', 
-            'QRS Interval','ST Interval', 'ST Segment',
-            'QT Interval', 'PQRST','Axis','Rate','Rhythm']
-            
+
+        ff = open("features.txt", "r+")
+        features = ff.read().split('\n')
+
         self.variable = tk.StringVar(self)
         self.variable.set(features[0]) # default value
 
@@ -189,38 +187,12 @@ class TextPage(tk.Frame):
 
         label4 = ttk.Label(self,text='Diagnosis',font=LARGE_FONT)
         label4.grid(column=0,row=7,columnspan=2,padx=10,sticky=tk.NW)
-        
-        diagnosis = [
-            'Anterior Myocardial Infarction',
-            'Atrial Fibrillation',
-            'Atrial Flutter',
-            'First Degree AV Block',
-            'Inferior Myocardial Infarction',
-            'Lateral Myocardial Infarction',
-            'Left Bundle Branch Block',
-            'Left Ventricular High Voltage',
-            'Left Ventricular Hypertrophy',
-            'Normal Diagnosis',
-            'Posterior Myocardial Infarction',
-            'Premature Atrial Beats',
-            'Premature Ventricular Complex',
-            'Previous Myocardial Infraction',
-            'Right Atrial Enlargement',
-            'Right Bundle Branch Block',
-            'Right Ventricular Hypertrophy',
-            'Second-degree Antrioventricular Block',
-            'Septal Hypertrophy',
-            'Sinus Bradycardia',
-            'Sinus Rhythm',
-            'Sinus Tachycardia',
-            'ST Segment Depression',
-            'ST Segment Elevation',
-            'Supra Ventricular Tachycardia',
-            'T-wave Abnormalities',
-            'Wolf-parkinson-white syndrome',
-            'Other Myocardial Infarction',
-            'Other Diagnosis']
 
+        
+        dgf = open("diagnosis.txt", "r+")
+        diagnosis = dgf.read().split('\n')
+
+        
         self.diag_variable = tk.StringVar(self)
         self.diag_variable.set(diagnosis[0]) # default value
 
@@ -500,7 +472,6 @@ class StartPage(tk.Frame):
     def next_figure(event):
         print('none')
 
-
     def load_file(self):
         file = filedialog.askopenfilename(filetypes=(("dat or csv files",["*.dat","*.csv"]),("All files","*.*")))
 
@@ -512,11 +483,13 @@ class StartPage(tk.Frame):
 
             path = os.getcwd()
             file_dir = os.path.join(path,'RequiredFile/select_ecg.csv')
-            df = pd.read_csv(file_dir)
-
+            df = pd.read_csv(file_dir,dtype = str)
             for f in range(df.shape[0]):
-                if df.iloc[f]['filename_lr'][-8:] == filename: 
-                    self.label_text.set(str(filename)+':'+str(df.iloc[f]['diagnostic']))
+                #print(df.iloc[f]['filename_lr'],filename)
+
+                if str(df.iloc[f]['filename_lr']) == filename: 
+                    print(df.iloc[f]['diagnostic'])
+                    self.label_text.set(str(filename)+':'+"".join(df.iloc[f]['diagnostic']))
                     break
 
             self.fig.clear()
